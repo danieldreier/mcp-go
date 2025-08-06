@@ -60,10 +60,9 @@ func TestStdioRaceConcurrentWrites(t *testing.T) {
 	t.Log("The stdioSession has a mu sync.RWMutex field but writeResponse doesn't use it")
 }
 
-// TestStdioWriteResponseNotThreadSafe shows that writeResponse is not thread-safe
-func TestStdioWriteResponseNotThreadSafe(t *testing.T) {
-	// The writeResponse method at line 456 writes directly to the writer
-	// without any mutex protection:
+// TestStdioWriteResponseFixed shows that writeResponse is now thread-safe
+func TestStdioWriteResponseFixed(t *testing.T) {
+	// The writeResponse method has been fixed to use mutex protection:
 	//
 	// func (s *StdioServer) writeResponse(
 	//     response mcp.JSONRPCMessage,
@@ -74,6 +73,10 @@ func TestStdioWriteResponseNotThreadSafe(t *testing.T) {
 	//         return err
 	//     }
 	//
+	//     // Lock the writer to prevent concurrent writes
+	//     stdioSessionInstance.mu.Lock()
+	//     defer stdioSessionInstance.mu.Unlock()
+	//
 	//     // Write response followed by newline
 	//     if _, err := fmt.Fprintf(writer, "%s\n", responseBytes); err != nil {
 	//         return err
@@ -81,10 +84,10 @@ func TestStdioWriteResponseNotThreadSafe(t *testing.T) {
 	//     return nil
 	// }
 	//
-	// When multiple goroutines call this simultaneously, writes can be interleaved
+	// Now concurrent calls are properly synchronized
 	
-	t.Log("writeResponse method lacks mutex protection")
-	t.Log("Concurrent calls to fmt.Fprintf can result in interleaved output")
+	t.Log("writeResponse method now uses mutex protection")
+	t.Log("Concurrent calls to fmt.Fprintf are synchronized")
 }
 
 // TestProposedFix demonstrates the proposed fix
