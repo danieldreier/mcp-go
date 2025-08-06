@@ -462,6 +462,12 @@ func (s *StdioServer) writeResponse(
 		return err
 	}
 
+	// Lock the writer to prevent concurrent writes
+	// This fixes the race condition where multiple goroutines
+	// processing tool calls can write to stdout simultaneously
+	stdioSessionInstance.mu.Lock()
+	defer stdioSessionInstance.mu.Unlock()
+
 	// Write response followed by newline
 	if _, err := fmt.Fprintf(writer, "%s\n", responseBytes); err != nil {
 		return err
